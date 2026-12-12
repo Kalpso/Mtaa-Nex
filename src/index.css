@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Light theme tokens: Crisp Studio Alabaster + Deep Burnished Amber + Cobalt */
+  --token-obsidian: #070b13;
+  --token-canvas: #f3f5f9;
+  --token-graphite: #ffffff;
+  --token-surface: #e6ebf4;
+
+  /* Signature primary accent (Deep Burnished Amber-Copper, >= 5.0:1 contrast with white text) */
+  --token-accent: #b45309;
+  --token-accent-hover: #9a4406;
+  --token-accent-pressed: #7c3604;
+  --token-on-accent: #ffffff;
+
+  /* Secondary infrastructure accent (Cobalt Rail Blue) */
+  --token-cobalt: #1d4ed8;
+
+  /* Semantic positive status (distinct from brand accent) */
+  --token-positive: #15803d;
+
+  /* Back-compat aliases mapped cleanly to new signature accent */
+  --token-emerald: var(--token-accent);
+  --token-emerald-hover: var(--token-accent-hover);
+  --token-emerald-pressed: var(--token-accent-pressed);
+  --token-on-emerald: var(--token-on-accent);
+
+  --token-ivory: #0b1120;
+  --token-muted: #475569;
+  --token-border: rgba(11, 17, 32, 0.12);
+  --token-border-strong: rgba(11, 17, 32, 0.24);
+  --token-warning: #b45309;
+  --token-danger: #b91c1c;
+  --token-info: #1d4ed8;
+  --token-focus: #b45309;
+}
+
+.dark {
+  /* Dark theme tokens: Midnight Indigo-Slate + Luminous Burnished Amber-Gold + Electric Cobalt */
+  --token-obsidian: #070b13;
+  --token-canvas: #070b13;
+  --token-graphite: #0f1623;
+  --token-surface: #162033;
+
+  /* Signature primary accent (Luminous Burnished Amber-Gold, >= 9.5:1 contrast with dark text) */
+  --token-accent: #f2a93b;
+  --token-accent-hover: #ffb94f;
+  --token-accent-pressed: #d98a1a;
+  --token-on-accent: #070b13;
+
+  /* Secondary infrastructure accent (Electric Cobalt) */
+  --token-cobalt: #60a5fa;
+
+  /* Semantic positive status */
+  --token-positive: #22c55e;
+
+  --token-emerald: var(--token-accent);
+  --token-emerald-hover: var(--token-accent-hover);
+  --token-emerald-pressed: var(--token-accent-pressed);
+  --token-on-emerald: var(--token-on-accent);
+
+  --token-ivory: #f3f6fb;
+  --token-muted: #94a3b8;
+  --token-border: rgba(243, 246, 251, 0.1);
+  --token-border-strong: rgba(243, 246, 251, 0.2);
+  --token-warning: #f59e0b;
+  --token-danger: #ef4444;
+  --token-info: #60a5fa;
+  --token-focus: #f2a93b;
+}
+
+@theme {
+  --color-obsidian: var(--token-canvas);
+  --color-graphite: var(--token-graphite);
+  --color-surface: var(--token-surface);
+  --color-accent: var(--token-accent);
+  --color-accent-hover: var(--token-accent-hover);
+  --color-accent-pressed: var(--token-accent-pressed);
+  --color-on-accent: var(--token-on-accent);
+  --color-cobalt: var(--token-cobalt);
+  --color-positive: var(--token-positive);
+
+  --color-emerald: var(--token-emerald);
+  --color-emerald-hover: var(--token-emerald-hover);
+  --color-emerald-pressed: var(--token-emerald-pressed);
+  --color-on-emerald: var(--token-on-emerald);
+
+  --color-ivory: var(--token-ivory);
+  --color-muted: var(--token-muted);
+  --color-hairline: var(--token-border);
+  --color-hairline-strong: var(--token-border-strong);
+  --color-warning: var(--token-warning);
+  --color-danger: var(--token-danger);
+  --color-info: var(--token-info);
+
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--token-canvas);
+    color: var(--token-ivory);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--token-focus);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, var(--token-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--token-border) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

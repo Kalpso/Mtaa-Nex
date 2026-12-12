@@ -1,0 +1,256 @@
+MTAANEX — Full-Stack Build Prompt
+Master build prompt for AppDeploy · Kenya first, East Africa ready
+Paste everything below into your build agent.
+0. Role and operating rules
+You are a principal full-stack engineer and product designer. Build MTAANEX as a working, persistent, secure MVP, not a mock-up.
+1.  Read before you build. Study AppDeploy’s documentation for authentication, database, roles, storage, notifications, email, backend functions and deployment. Produce a short capability map (need → documented AppDeploy feature → gap). Never invent SDK functions, database methods or integration capabilities. Where something is unsupported, say so, choose the nearest supported design and record it in ARCHITECTURE.md.
+2.  Work in phases (Section 17). Meet each phase’s exit gate before starting the next, while keeping the full architecture in mind from day one.
+3.  Depth over breadth. A few complete end-to-end workflows beat many half-built screens. No dead buttons, lorem ipsum or fake behaviour. Anything not built is hidden or labelled Coming soon.
+4.  Report honestly. After each phase give a Reality Report: working / demo-only / pending configuration / not built / known risks.
+5.  Never claim production readiness until the acceptance criteria, integration tests, security checks and deployment QA have passed.
+1. Product identity
+• Product: MTAANEX — African commercial infrastructure technology.
+• Tagline: The infrastructure layer for African commerce.
+• Promise: Connect. Operate. Trade. Move. Grow.
+• Market: Kenya first (KES, Africa/Nairobi time zone, +254 phone numbers), then East Africa, then selected African markets. Currency, locale, tax rates and phone formats are configuration, never hard-coded.
+• What it is: a connected business infrastructure platform that links independent businesses, wholesalers, suppliers, distributors and logistics providers through shared workflows for procurement, inventory, supplier relationships, transactions and distribution. It is not just a marketplace, POS, accounting tool or logistics directory.
+• Ambition: venture-scale company. Tone: credible, plain, enterprise-grade. No exaggerated claims, invented customers or invented statistics anywhere in the product.
+2. Truthfulness and compliance rules (non-negotiable)
+• Never display fake verified badges, revenue, metrics, GPS positions, delivery estimates, or simulated predictions presented as actual results.
+• Every integration shows its true state: Demo, Sandbox, Pending Configuration or Live. Never pretend an unconnected integration works.
+• M-Pesa stays in sandbox until approved credentials, provider configuration and end-to-end tests are complete. Never claim it is live before then.
+• MTAANEX is not a bank, deposit-taker or licensed payment provider. No customer wallet. Never hold or store customer funds. Never store PINs, card credentials or payment authentication data.
+• Do not charge for subscriptions until a billing provider and commercial terms are configured.
+• Demo data never mixes with real records (Section 14).
+• AI forecasts must state their data period, assumptions and confidence limits.
+3. Stack and architecture
+• Frontend: React 19, Vite 8, TypeScript (strict), responsive PWA (installable, cached shell, graceful offline states; no offline writes to financial data). Confirm version compatibility with AppDeploy first.
+• Platform: AppDeploy frontend and backend, authentication, database, roles, secure storage, notifications and transactional email, using only documented capabilities.
+• Shape: a modular monolith. Domains: identity, organisations, verification, trade, ops, flow, pay, insight, subscriptions, admin, notifications, integrations, audit. No microservices.
+• Layering in every domain: handler → input validation → permission check → service (business rules) → repository (data access) → integration adapter. Handlers hold no business logic; the UI never touches data access.
+• One validation schema set (for example Zod) shared by client and server. The server is always the authority.
+• One typed API client over the supported AppDeploy client APIs, with a single error-handling path.
+/src
+  /app                 routing, providers, app shell
+  /design              tokens, primitives, patterns
+  /features/<domain>   screens, hooks, client calls
+  /server/<domain>     handlers, services, repositories, policies, schemas
+  /server/integrations/<provider>   adapter, config, webhook verification
+  /shared              types, schemas, money, units, state machines, permissions
+/docs   /tests
+Engineering rules
+• Money: integer minor units plus an ISO currency code on every amount. One money module (add, subtract, allocate, percentage with explicit rounding). No floating point for balances or totals.
+• Quantities: always with a unit of measure; exact decimal or integer-in-smallest-unit strategy, never floats.
+• IDs: stable identifiers; use chosen IDs so creates are naturally idempotent.
+• Idempotency receipts (key, request hash, result, status) for order creation, invoice generation, payment initiation, payment callback processing, refunds and subscription changes. A replay returns the original result; the same key with a different payload is rejected.
+• Bounded reads: every list takes a limit (max 100) and a cursor. No unbounded scans.
+• Transactions: use database transactions for related writes where AppDeploy supports them. Where it does not, design idempotent steps with compensation and document the limitation.
+• Local storage holds UI preferences only, never business data.
+• Persistence check: every financial and operational record must survive refresh, sign-out and a new device.
+4. Identity, tenancy and permissions
+Account and organisation types: Retailer/Buyer, Supplier, Distributor, Logistics Provider, Enterprise Organisation. Organisation roles: Owner, Manager, Staff. Platform roles: Support, Administrator.
+• Users can belong to several organisations. The active organisation is sent with each request and validated server-side against membership every time.
+• Every organisation-owned record carries organisation_id, and every query filters on it. Cross-organisation visibility exists only through an explicit relationship: parties to the same RFQ, quotation, purchase order, shipment or dispute, and only the fields relevant to that relationship (a buyer never sees a supplier’s cost or other buyers’ prices).
+• Platform permissions and organisation permissions are separate systems.
+• Define one policy module with a permission matrix (resource × action × role) called by every handler. Use fine-grained permissions such as products.write, orders.submit, orders.accept, stock.adjust, invoices.issue, payments.reconcile, team.invite, billing.manage. Roles are bundles of them; Owners can tune Staff permissions.
+• The frontend hides what a user cannot do for clarity, but the backend authorises everything. Never rely on frontend role visibility.
+• Sensitive admin actions require a reason and write an audit log.
+• Ship PERMISSIONS.md (the matrix) and automated tests that prove it.
+5. Onboarding, verification and MTAANEX ID
+• Onboarding: register and sign in; create an organisation (name, type, business category, country, operating currency, contact details, registration information); create branches; invite team members by email (role, expiry, single use); choose buyer, supplier or both; submit verification documents; track status; activate the account.
+• Documents: secure private storage, type and size limits, no public URLs; short-lived access only for authorised reviewers.
+• Verification states: Pending, Approved, Rejected, Suspended, Resubmission Required. Only platform administrators decide; each decision stores reviewer, reason, timestamp and an audit entry. The verified badge appears only for Approved, with the approval date. Show status prominently on the dashboard, profile and supplier listings, with a clear explanation of what an unverified organisation can and cannot do (configurable).
+• MTAANEX ID profile: business name, type, country, registration details, verification status, branches, contacts, operating categories, buyer/supplier capabilities, creation date and connected integrations. Edits to verified fields trigger re-verification.
+6. Core modules
+MTAANEX Trade
+• Supplier directory with search and filters (category, region, verified, minimum order quantity, availability); supplier profiles with verified indicator; favourites.
+• Product catalogue: categories, images (secure storage), unit of measure, minimum order quantity, available stock, supplier-specific price, bulk price tiers, availability.
+• RFQ → quotation → purchase order: a buyer creates an RFQ (line items, deadline, invited suppliers); suppliers submit quotations (price, validity, lead time, notes); the buyer compares quotations side by side and accepts one; a purchase order is generated with a frozen price snapshot; the supplier confirms; history is kept; repeat purchasing re-prices at current prices and flags changes.
+• Drafts persist in the database.
+MTAANEX Ops
+• Multiple branches and per-branch stock records.
+• Stock ledger: every change is an immutable stock movement (receipt, issue, adjustment, transfer out, transfer in, reservation, release, return). Corrections are reversing movements, never edits. Balances update in the same transaction as the movement.
+• available = on_hand − reserved. Negative stock is blocked unless an explicit policy flag, permission and reason allow an authorised adjustment.
+• Goods received against purchase orders (including partial receipts), reorder thresholds, low-stock alerts, valuation (state the method, default weighted average cost), purchase cost tracking, supplier purchase history.
+• Branch-to-branch transfers as a two-step flow (dispatched, then received) with in-transit quantities tracked.
+• Inventory reconciliation: count sessions, variance review, approved adjustments, full movement audit history.
+MTAANEX Flow
+• Delivery requests, logistics partner directory, shipment creation, dispatch, driver/carrier assignment, pickup details, delivery address, estimated delivery window, shipment status, append-only delivery events, proof of delivery (photo, recipient name, optional signature, timestamp, private storage), failed-delivery handling (reason codes, reattempt or return), delivery disputes and shipment history.
+• MVP is manual: carriers or dispatchers update status by hand. An estimated window appears only when a person entered it, labelled with its source. No GPS or live tracking unless a real integration exists.
+• Define a logistics adapter interface for future carrier integrations.
+MTAANEX Pay
+• Invoices generated from orders and deliveries: per-organisation numbering, line items, configurable tax, totals in minor units. Statuses: Draft, Issued, Partially Paid, Paid, Overdue, Void.
+• Payment initiation through approved providers via the adapter; manual payment reference capture; payment statuses: Initiated, Pending, Confirmed, Failed, Reversed, Refunded.
+• Payment records and events are append-only. Never edit a confirmed payment. Invoice balance is derived from confirmed payments minus refunds.
+• Callback verification (Section 10), reconciliation dashboard (matched, partially matched, unmatched, disputed; manual matching requires a reason and is audited), outstanding invoice tracking with ageing, payment history, refund and reversal records, transaction audit log.
+MTAANEX Insight
+Compute everything from real platform records. Document each metric’s definition. Show the data period and a clear empty state when data is insufficient.
+• Procurement volume, order completion rate, inventory turnover, stock-out frequency, supplier performance, delivery performance, outstanding invoices, reconciliation rate, monthly purchasing trend, branch performance, growth indicators.
+• Forecasting: build the interface and data contracts only. Until a model and enough history exist it shows Not available. Any future forecast is visually distinct from actuals and shows data period, assumptions and confidence limitations.
+7. Order state machine
+Main path: Draft → Submitted → Accepted → Processing → Dispatched → Delivered → Completed. Side states: Rejected, Cancelled, Disputed, Partially Fulfilled.
+From
+To
+Who
+Draft
+Submitted
+Buyer
+Draft
+Cancelled
+Buyer
+Submitted
+Accepted / Rejected
+Supplier
+Submitted
+Cancelled
+Buyer
+Accepted
+Processing
+Supplier
+Accepted
+Cancelled
+Buyer or supplier, with reason
+Processing
+Dispatched / Partially Fulfilled
+Supplier
+Partially Fulfilled
+Dispatched (remainder) / Completed (buyer accepts partial)
+Supplier / Buyer
+Dispatched
+Delivered
+Supplier or logistics, buyer confirms
+Delivered
+Completed
+Buyer, or automatically after a configurable window
+Dispatched / Delivered
+Disputed
+Buyer
+Disputed
+Completed / Cancelled
+Resolution by admin or agreed parties
+Enforce the table in one shared state-machine module used by the server. Reject every other transition with a safe error. Each transition records actor, timestamp and reason, and writes an audit entry. Stock reservation, invoice generation and notifications hang off transitions through the service layer.
+8. Data model
+Create persistent entities: users, organisations, organisation_memberships, branches, business_verifications, verification_documents, suppliers, supplier_profiles, products, product_categories, product_prices, inventory_balances, stock_movements, purchase_orders, purchase_order_items, rfqs, supplier_quotations, shipments, delivery_events, proof_of_delivery, invoices, payment_records, payment_events, reconciliation_records, refund_records, subscriptions, subscription_plans, notifications, support_tickets, disputes, integration_connections, api_clients, audit_logs, idempotency_receipts.
+Conventions for every entity: stable ID, organisation_id ownership where applicable, created_at / updated_at, explicit status enum, currency field on money, unit on quantities, validated input, pagination support, audit coverage for sensitive changes. Document indexes, relationships and tenancy rules in DATA_MODEL.md.
+9. Security
+• Authentication, session management (expiry, revocation, secure cookies where applicable), role-based access, organisation-level access control, protection against cross-tenant exposure.
+• Server-side input validation and output sanitisation on every endpoint. Rate limiting on auth, invitations, RFQ and order creation, payment initiation, file upload, public forms and callbacks.
+• Safe error handling: typed error codes, no stack traces or internals to the client, a reference ID shown to the user and logged on the server.
+• Secure file handling: allow-listed types, size limits, private storage, access checks on every download.
+• Secrets only on the backend and in the platform’s secret management. Never place keys or credentials in frontend code or the repository. HTTPS only.
+• Immutable audit logs (actor, organisation, action, target, change summary, reason, timestamp) viewable by administrators.
+• Idempotency on financial and order operations (Section 3). Payment callback verification (Section 10).
+10. Integration architecture
+Build independent adapters with configuration, authentication, connection status, error handling, retry policy appropriate to the operation, webhook verification and audit trail for: M-Pesa, future regional payment providers, email, mapping and geocoding, logistics providers, enterprise accounting systems, external APIs.
+• Adapter contract for payments: initiate, verifyCallback, queryStatus, reverse, mapProviderStatus. Business logic never imports provider code directly.
+• Callback verification: secret token in the callback path, source allow-listing where supported, match against a known pending payment record, confirm amount and currency, deduplicate through idempotency, and confirm with a status query before marking Confirmed.
+• Retry only idempotent operations, with backoff and a cap; dead-letter failures into an admin-visible queue.
+• Show each connection’s state (Demo, Sandbox, Pending Configuration, Live) in the admin and organisation settings. Keep a visible banner in any non-live payment context.
+• Store provider references (receipt numbers, request IDs). Never store PINs or authentication secrets.
+11. Subscriptions
+Plan
+Price
+STARTER
+Free
+GROWTH
+KSh 1,499 / month
+PROFESSIONAL
+KSh 4,999 / month
+ENTERPRISE
+Custom pricing
+Plan limits and feature flags are configuration, not code. Build subscription management, upgrade and downgrade workflows, status, renewal dates, invoice history, usage tracking and server-side feature gating by plan. No real charging until a billing provider and commercial terms are configured; show that state clearly.
+12. Administration
+A protected global console requiring platform permissions: organisation management, business verification queue, supplier approval, user management, suspension, transaction, order and delivery monitoring, dispute management, support tickets, subscription management, platform analytics, audit log viewer, integration status, system settings. Every sensitive action requires a reason and is audited. Platform analytics exclude demo data.
+13. Public website
+A premium, credible landing experience covering: the African commerce infrastructure problem; the MTAANEX solution; how the network works; the five infrastructure layers (ID, Trade, Ops, Flow, Pay), with Insight shown as the intelligence running across all five; benefits for buyers, suppliers, logistics providers and enterprises; partner opportunities; security and trust (honest about what is built and the state of each integration); contact and demonstration request (persisted lead record, validation, rate limiting, spam protection). Clear calls to action for registration and a demo. Footer with privacy and terms pages marked as drafts pending legal review.
+14. Demo and production separation
+• Demo mode uses seeded organisations and sample transactions, flagged is_demo at the data layer and labelled DEMO in the interface.
+• Demo records are excluded from real analytics, reconciliation, billing and platform revenue. Enforce this in queries and with constraints, not only in the UI.
+• Simulated payments never share tables, totals or reconciliation with real financial records.
+• Never present sample businesses as verified customers or sample revenue as platform revenue.
+15. Design system
+Direction: quiet, precise, infrastructural. Dark-first, dense but calm, built for people who read tables all day on mid-range phones and laptops.
+Colour tokens (CSS variables, defined once)
+Token
+Value
+Use
+obsidian
+#0B0F12
+app background
+graphite
+#151C21
+panels, rail, table surfaces
+surface
+#1C252B
+raised areas, inputs, hover
+emerald
+#35C99A
+primary action, active nav, positive state
+ivory
+#F1F3EF
+primary text
+muted
+#9BA8A6
+secondary text
+Add semantic tokens in the same file: hairline border (ivory at low alpha), emerald hover and pressed, warning amber, danger red, info teal-blue, focus ring (2px emerald with 2px offset). Text on emerald is obsidian. All text pairs meet 4.5:1 and interface components 3:1. Use emerald sparingly: one primary action per view, active state, key positive status. Provide an optional light theme using ivory as the background with the same semantic tokens.
+Typography: a distinctive display face for headings and large figures (for example Bricolage Grotesque), a clean UI sans (for example Instrument Sans), and a monospace for IDs, references and invoice numbers (for example IBM Plex Mono). Tabular numerals for every figure. Self-host or preload fonts with font-display: swap and real fallbacks. Scale 12 / 14 / 16 / 18 / 22 / 28 / 40 / 56, readable line lengths.
+Layout and surfaces: 4px grid, restrained 6–10px radii, borders over shadows. Avoid heavy gradients, glassmorphism, oversized rounded cards and the generic tile-grid dashboard. Prefer structured rows, ledgers, timelines and well-labelled tables.
+App shell
+• Desktop: collapsible left rail grouped Overview, Trade, Ops, Flow, Pay, Insight, Settings; top bar with organisation switcher (showing verification state), global search and command palette (Ctrl/Cmd+K), notifications, user menu; breadcrumbs; page header with one primary action.
+• Mobile (≤768px): bottom tab bar (Home, Trade, Ops, Flow, Pay, More), full-screen sheets for forms, tables collapsing into stacked rows with key fields, touch targets of at least 44px.
+Data tables: sticky header, server-side sort, filter and pagination, column visibility, density toggle, saved views, keyboard row navigation, money right-aligned with currency, status chips using icon plus text (never colour alone), pinned first column on small screens.
+Forms: labels above fields, inline validation, error summary, input preserved on failure, confirmation for destructive actions, unsaved-changes guard, persistent drafts for RFQs and orders.
+Charts: lightweight, accessible library; emerald as primary series with a colour-blind-safe secondary set plus line or marker differences; direct labels; keyboard-reachable tooltips; a view-as-table toggle; always show period and units. No 3D or decoration.
+Motion: 150–250ms ease-out for panel transitions, status changes and skeleton-to-content. Honour prefers-reduced-motion. No looping animation outside a subtle public hero.
+States: every list and detail has loading skeleton, empty state (what this is and the next action), error state (retry plus reference ID), permission-denied and offline states.
+Public site visuals: an original SVG network diagram (retailers, suppliers, distributors, logistics) captioned as illustrative; strong typographic hierarchy; generous spacing; no stock-photo clichés, no fabricated logos or testimonials; no heavy video.
+Accessibility: WCAG 2.2 AA, semantic landmarks, skip link, full keyboard operation of every workflow, visible focus, focus management in dialogs and sheets, live regions for toasts and status updates, 200% zoom reflow. Externalise all strings for future Swahili support (en-KE now, sw-KE later).
+16. Quality bar
+• TypeScript strict, linting and formatting enforced; no any in domain code; no dead code or unused dependencies.
+• Tests: unit tests for money, units, state machines, stock maths, permission policies and idempotency; integration tests against a test database, including a table-driven tenant-isolation test for every endpoint (user from Organisation A requests Organisation B’s resource and is refused); end-to-end tests for acceptance criteria 1–15; automated accessibility checks on key pages.
+• Performance on a mid-range Android phone over 4G: landing LCP ≤ 2.5s, CLS ≤ 0.1, INP ≤ 200ms; route-level code splitting; optimised images; virtualised long lists; landing initial JavaScript about 200KB gzipped or less.
+• Resilience: clear network-failure UX; retries only for idempotent operations; optimistic UI never applied to financial actions.
+• Observability: structured server logs without secrets or personal data; every error traceable by reference ID.
+• Documentation: README, ARCHITECTURE, DATA_MODEL, PERMISSIONS, SECURITY, INTEGRATIONS, TESTING, LAUNCH_CHECKLIST, and draft privacy and terms pages flagged for legal review (including Kenya Data Protection Act obligations).
+17. Build sequence and exit gates
+Phase
+Scope
+Exit gate
+1 Foundation
+Architecture, design system, auth, organisations, memberships, roles, verification workflow, admin foundation, audit log
+Owner invites member; permissions enforced server-side; verification decision audited
+2 Commerce
+Supplier directory, products, pricing, RFQs, quotations, purchase orders, state machine
+Supplier publishes catalogue; buyer completes RFQ to accepted PO
+3 Operations
+Branches, stock ledger, goods received, transfers, invoices, shipments, delivery events
+Stock changes only through movements; shipment tracked manually to delivery
+4 Transactions
+Payment adapters, M-Pesa sandbox, payment events, reconciliation, subscriptions
+Invoice reconciled against a sandbox payment; no real charging
+5 Intelligence
+Analytics from real records, supplier and demand insights, forecasting interfaces
+Metrics reconcile with underlying records; empty states honest
+6 Launch readiness
+Security review, permission tests, mobile and performance testing, backups plan, legal drafts, user acceptance testing
+All acceptance criteria and checks pass; Reality Report complete
+18. Acceptance criteria
+Demonstrate each of these end to end against real database records:
+1.  A business registers and creates an organisation.
+2.  The owner invites a team member.
+3.  The member receives only the permissions granted.
+4.  A supplier creates a product catalogue.
+5.  A buyer finds a supplier and requests a quotation.
+6.  The supplier submits a quotation.
+7.  The buyer creates and submits a purchase order.
+8.  The supplier accepts or rejects it.
+9.  Inventory changes only through authorised stock movements.
+10.  A shipment is created and tracked through manual status updates.
+11.  An invoice is generated and reconciled against a payment record.
+12.  Financial records stay consistent after page refresh.
+13.  Unauthorised users cannot access private organisation data.
+14.  Administrators verify businesses and sensitive actions appear in the audit log.
+15.  Invalid data and unauthorised operations are rejected safely.
+19. Final delivery
+Deliver a complete, responsive, working MVP: public website, authentication, business dashboard (status, procurement summary, recent orders, inventory alerts, outstanding invoices, recent deliveries, supplier activity, charts, branch summaries, notifications, quick actions, organisation switcher), supplier marketplace, procurement workflows, inventory management, order management, logistics coordination, invoice and payment reconciliation, administration, database persistence, security and access controls, analytics foundation, subscription architecture, testing and launch documentation.
+End with a final Reality Report listing every integration’s true state, every acceptance criterion’s pass or fail with evidence, known gaps, and the remaining steps before launch. Prioritise working end-to-end business workflows over additional incomplete features. Build for reliability, trust, extensibility and commercial viability.

@@ -1,0 +1,6 @@
+{
+  "name": "MTAANEX",
+  "description": "The infrastructure layer for African commerce. Connect. Operate. Trade. Move. Grow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
